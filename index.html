@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>የተማሪ አስተያየት ሲስተም - መግቢያ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="container login-box">
+    <h2>🎓 የተማሪ አስተያየት ሲስተም</h2>
+    <p class="subtitle">Student Feedback & Complaint Portal</p>
+
+    <label>ሙሉ ስም (Full Name)</label>
+    <input type="text" id="username" placeholder="ለምሳሌ፦ ሰላም ታደሰ">
+
+    <label>የተጠቃሚ አይነት (Role)</label>
+    <select id="role" onchange="togglePasswordField()">
+      <option value="student">ተማሪ (Student)</option>
+      <option value="admin">አድሚን (Admin / Staff)</option>
+    </select>
+
+    <div id="adminPassBox" style="display: none;">
+      <label>የአድሚን የይለፍ ቃል (Admin Password)</label>
+      <input type="password" id="adminPass" placeholder="የይለፍ ቃል ያስገቡ">
+    </div>
+
+    <button onclick="login()">ግባ (Login)</button>
+  </div>
+
+  <script>
+    if (!localStorage.getItem('feedbacks')) {
+      const sampleFeedbacks = [
+        {
+          id: 1,
+          studentName: "አበበ በቀለ",
+          category: "ትምህርት እና ፈተና",
+          message: "የመካከለኛ ፈተና ውጤት በወቅቱ በሲስተም እንዲለቀቅ እንጠይቃለን።",
+          status: "Pending",
+          adminReply: "ገና አልታየም",
+          date: "2026-12-07"
+        },
+        {
+          id: 2,
+          studentName: "ሰላም ታደሰ",
+          category: "ቤተ-መጽሐፍት እና ዋይፋይ",
+          message: "በቤተ-መጽሐፍት አካባቢ የዋይፋይ ግንኙነት ምሽት ላይ ይቆራረጣል።",
+          status: "Resolved",
+          adminReply: "የኔትወርክ ራውተር ተስተካክሏል፣ አመሰግናለን።",
+          date: "2026-12-06"
+        }
+      ];
+      localStorage.setItem('feedbacks', JSON.stringify(sampleFeedbacks));
+    }
+
+    function togglePasswordField() {
+      const role = document.getElementById('role').value;
+      document.getElementById('adminPassBox').style.display = role === 'admin' ? 'block' : 'none';
+    }
+
+    function login() {
+      const name = document.getElementById('username').value.trim();
+      const role = document.getElementById('role').value;
+      const adminPass = document.getElementById('adminPass').value;
+
+      if (!name) {
+        alert("እባክዎ ሙሉ ስምዎን ያስገቡ!");
+        return;
+      }
+
+      if (role === 'admin' && adminPass !== 'admin123') {
+        alert("የተሳሳተ የአድሚን የይለፍ ቃል!");
+        return;
+      }
+
+      localStorage.setItem('currentUser', JSON.stringify({ name, role }));
+      window.location.href = role === 'admin' ? 'admin.html' : 'student.html';
+    }
+  </script>
+</body>
+</html>

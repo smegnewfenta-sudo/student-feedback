@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>የአድሚን ዳሽቦርድ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <div>
+        <h2>🛠️ የአድሚን መቆጣጠሪያ ዳሽቦርድ</h2>
+        <span id="welcomeText" class="subtitle"></span>
+      </div>
+      <button class="btn-logout" onclick="logout()">ውጣ (Logout)</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="totalCount">0</div>
+        <div class="stat-label">ጠቅላላ አስተያየቶች</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="pendingCount" style="color:#d97706;">0</div>
+        <div class="stat-label">በመጠባበቅ ላይ (Pending)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="reviewedCount" style="color:#0284c7;">0</div>
+        <div class="stat-label">ታይቷል (Reviewed)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="resolvedCount" style="color:#16a34a;">0</div>
+        <div class="stat-label">ተፈቷል (Resolved)</div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="adminSearch" onkeyup="renderAdmin()" placeholder="በተማሪ ስም ወይም በአስተያየት ይፈልጉ...">
+      <select id="statusFilter" onchange="renderAdmin()">
+        <option value="ALL">ሁሉም ሁኔታዎች (All)</option>
+        <option value="Pending">Pending</option>
+        <option value="Reviewed">Reviewed</option>
+        <option value="Resolved">Resolved</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ተማሪ እና ቀን</th>
+            <th>ዘርፍ</th>
+            <th>አስተያየት</th>
+            <th>ሁኔታ</th>
+            <th>የአድሚን ምላሽ</th>
+            <th>ድርጊት</th>
+          </tr>
+        </thead>
+        <tbody id="adminList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    if (!currentUser || currentUser.role !== 'admin') {
+      window.location.href = 'index.html';
+    }
+    document.getElementById('welcomeText').innerText = "አድሚን፦ " + currentUser.name;
+
+    function updateStats(allItems) {
+      document.getElementById('totalCount').innerText = allItems.length;
+      document.getElementById('pendingCount').innerText = allItems.filter(i => i.status === 'Pending').length;
+      document.getElementById('reviewedCount').innerText = allItems.filter(i => i.status === 'Reviewed').length;
+      document.getElementById('resolvedCount').innerText = allItems.filter(i => i.status === 'Resolved').length;
+    }
+
+    function renderAdmin() {
+      const allItems = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      updateStats(allItems);
+
+      const search = document.getElementById('adminSearch').value.toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = allItems.filter(item => {
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        const matchesText =
+          item.studentName.toLowerCase().includes(search) ||
+          item.message.toLowerCase().includes(search) ||
+          item.category.toLowerCase().includes(search);
+        return matchesStatus && matchesText;
+      });
+
+      const tbody = document.getElementById('adminList');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b;">ምንም መረጃ አልተገኘም።</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const badgeClass = item.status === 'Pending' ? 'pending' : (item.status === 'Reviewed' ? 'reviewed' : 'resolved');
+        return `
+          <tr>
+            <td><strong>${item.studentName}</strong><br><small style="color:#64748b;">${item.date}</small></td>
+            <td>${item.category}</td>
+            <td>${item.message}</td>
+            <td><span class="badge ${badgeClass}">${item.status}</span></td>
+            <td>
+              <input type="text" id="reply-${item.id}" value="${item.adminReply}" placeholder="ምላሽ ይጻፉ...">
+            </td>
+            <td>
+              <button class="btn-sm btn-review" onclick="updateFeedback(${item.id}, 'Reviewed')">ታይቷል</button>
+              <button class="btn-sm btn-resolve" onclick="updateFeedback(${item.id}, 'Resolved')">ተፈቷል</button>
+              <button class="btn-sm btn-delete" onclick="deleteFeedback(${item.id})">አጥፋ</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateFeedback(id, newStatus) {
+      const replyVal = document.getElementById(`reply-${id}`).value.trim();
+      let items = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      items = items.map(item => {
+        if (item.id === id) {
+          item.status = newStatus;
+          if (replyVal) item.adminReply = replyVal;
+        }
+        return item;
+      });
+      localStorage.setItem('feedbacks', JSON.stringify(items));
+      renderAdmin();
+    }
+
+    function deleteFeedback(id) {
+      if (!confirm("ይህንን አስተያየት ማጥፋት እርግጠኛ ነዎት?")) return;
+      let items = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      items = items.filter(item => item.id !== id);
+      localStorage.setItem('feedbacks', JSON.stringify(items));
+      renderAdmin();
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'index.html';
+    }
+
+    renderAdmin();
+  </script>
+</body>
+</html>
