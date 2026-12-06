@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>የተማሪ ዳሽቦርድ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <div>
+        <h2>📝 የተማሪ አስተያየት ማቅረቢያ</h2>
+        <span id="welcomeText" class="subtitle"></span>
+      </div>
+      <button class="btn-logout" onclick="logout()">ውጣ (Logout)</button>
+    </div>
+
+    <h3>አዲስ አስተያየት ወይም ቅሬታ ያስገቡ</h3>
+    <label>ዘርፍ (Category)</label>
+    <select id="category">
+      <option value="ትምህርት እና ፈተና">ትምህርት እና ፈተና</option>
+      <option value="ቤተ-መጽሐፍት እና ዋይፋይ">ቤተ-መጽሐፍት እና ዋይፋይ</option>
+      <option value="ዶርሚተሪ እና ምግብ">ዶርሚተሪ እና ምግብ</option>
+      <option value="ሌላ አስተያየት">ሌላ አስተያየት</option>
+    </select>
+
+    <label>አስተያየት / ቅሬታ ዝርዝር</label>
+    <textarea id="message" placeholder="አስተያየትዎን ወይም ቅሬታዎን በግልጽ ይጻፉ..."></textarea>
+
+    <button onclick="submitFeedback()">አስተያየት ላክ</button>
+
+    <h3 style="margin-top: 28px;">የላኳቸው አስተያየቶች</h3>
+    <div class="filter-bar">
+      <input type="text" id="searchInput" onkeyup="renderMyFeedbacks()" placeholder="በዘርፍ ወይም በጽሁፍ ይፈልጉ...">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ቀን</th>
+            <th>ዘርፍ</th>
+            <th>አስተያየት</th>
+            <th>ሁኔታ</th>
+            <th>የአድሚን ምላሽ</th>
+          </tr>
+        </thead>
+        <tbody id="myFeedbackList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    if (!currentUser || currentUser.role !== 'student') {
+      window.location.href = 'index.html';
+    }
+    document.getElementById('welcomeText').innerText = "እንኳን ደህና መጡ፣ ተማሪ፦ " + currentUser.name;
+
+    function submitFeedback() {
+      const category = document.getElementById('category').value;
+      const message = document.getElementById('message').value.trim();
+
+      if (!message) {
+        alert("እባክዎ አስተያየትዎን ያስገቡ!");
+        return;
+      }
+
+      const feedbacks = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      feedbacks.unshift({
+        id: Date.now(),
+        studentName: currentUser.name,
+        category,
+        message,
+        status: "Pending",
+        adminReply: "ምላሽ በመጠባበቅ ላይ",
+        date: new Date().toISOString().slice(0, 10)
+      });
+
+      localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+      document.getElementById('message').value = '';
+      alert("አስተያየትዎ በተሳካ ሁኔታ ተልኳል!");
+      renderMyFeedbacks();
+    }
+
+    function renderMyFeedbacks() {
+      const feedbacks = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const mine = feedbacks.filter(f =>
+        f.studentName === currentUser.name &&
+        (f.category.toLowerCase().includes(query) || f.message.toLowerCase().includes(query))
+      );
+
+      const tbody = document.getElementById('myFeedbackList');
+      if (mine.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">ምንም አስተያየት አልተገኘም።</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = mine.map(item => {
+        const badgeClass = item.status === 'Pending' ? 'pending' : (item.status === 'Reviewed' ? 'reviewed' : 'resolved');
+        return `
+          <tr>
+            <td>${item.date}</td>
+            <td>${item.category}</td>
+            <td>${item.message}</td>
+            <td><span class="badge ${badgeClass}">${item.status}</span></td>
+            <td>${item.adminReply}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'index.html';
+    }
+
+    renderMyFeedbacks();
+  </script>
+</body>
+</html>
